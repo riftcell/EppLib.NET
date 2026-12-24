@@ -1,0 +1,35 @@
+name: integration
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: integration tests against a mock EPP server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Start the mock EPP server
+        run: EppLib.IntegrationTests/mock.sh up | sed 's/^export //' >> "$GITHUB_ENV"
+
+      - name: Test
+        run: dotnet test EppLib.IntegrationTests/EppLib.IntegrationTests.csproj -c Release
+
+      - name: Mock server log
+        if: failure()
+        run: docker logs epplib-mock
+
+      - name: Stop the mock EPP server
+        if: always()
+        run: EppLib.IntegrationTests/mock.sh down

@@ -77,6 +77,24 @@ var contactTransfer = service.Execute(new ContactTransfer("sh8013") { Password =
 
 Registries that need extra data use their own subclass, such as `CiraDomainTransfer` for .ca, which accepts the same `Operation`, `Period` and `Password`.
 
+# Running the tests
+
+The unit tests compare commands and responses with the XML samples in `EppLib.UnitTests/TestData`, and run `TcpTransport` against a loopback TLS server. They need nothing but the .NET SDK:
+
+```bash
+dotnet test EppLib.UnitTests/EppLib.UnitTests.csproj
+```
+
+The integration tests in `EppLib.IntegrationTests` run real sessions against a mock EPP registry, [epp-test](https://github.com/riftcell/epp-test)'s `riftcell/epp-mock` Docker image. They cover login, domain, contact and host lifecycles, transfers with poll messages, and malformed frames injected by the server. They verify the server certificate against the CA the mock generates at startup. They need Docker:
+
+```bash
+eval "$(EppLib.IntegrationTests/mock.sh up)"
+dotnet test EppLib.IntegrationTests/EppLib.IntegrationTests.csproj
+EppLib.IntegrationTests/mock.sh down
+```
+
+Without the `EPP_MOCK_*` variables that `mock.sh up` prints, every integration test is skipped.
+
 # Upgrading
 
 Some releases change behavior you may depend on. Newest first:
